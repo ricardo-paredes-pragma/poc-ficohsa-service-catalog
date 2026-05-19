@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: process-layer
+  description: Capa Process API — orquesta lógica de negocio combinando múltiples System APIs
+  tags:
+    - api-led
+    - process
+  annotations:
+    api-led-layer: process
+spec:
+  owner: group:platform-team
+  domain: ficohsa-banking

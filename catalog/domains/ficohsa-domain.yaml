@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: ficohsa-banking
+  description: Dominio bancario de Ficohsa — agrupa todos los sistemas del modelo API-Led Connectivity
+  tags:
+    - api-led
+spec:
+  owner: group:platform-team

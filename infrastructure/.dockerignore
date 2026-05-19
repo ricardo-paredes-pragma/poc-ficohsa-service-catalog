@@ -1,0 +1,33 @@
+# Control de versiones
+.git
+.gitignore
+
+# Dependencias del host (se instalan dentro del contenedor)
+node_modules
+packages/*/node_modules
+plugins/*/node_modules
+
+# Artefactos de build del host
+dist-types
+packages/*/dist
+plugins/*/dist
+
+# Archivos de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Configuraciones locales
+*.local.yaml
+
+# Yarn cache del host
+.yarn/cache
+.yarn/install-state.gz
+
+# Carpetas de la POC que no forman parte del código de Backstage
+catalog
+docs
+scripts
+specs
+infrastructure
+README.md

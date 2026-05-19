@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: postgres-ficohsa-db
+  description: Base de datos PostgreSQL del ambiente local de la POC — persistencia del catálogo Backstage
+  tags:
+    - api-led
+    - system-layer
+spec:
+  type: database
+  owner: group:platform-team
+  system: system-api-layer

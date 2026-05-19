@@ -1,0 +1,78 @@
+app:
+  title: Ficohsa Software Catalog
+  baseUrl: http://localhost:${BACKSTAGE_PORT:-7007}
+
+organization:
+  name: Ficohsa
+
+backend:
+  baseUrl: http://localhost:${BACKSTAGE_PORT:-7007}
+  listen:
+    port: 7007
+    host: 0.0.0.0
+  csp:
+    connect-src: ["'self'", 'http:', 'https:']
+  cors:
+    origin: http://localhost:${BACKSTAGE_PORT:-7007}
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      database: ${POSTGRES_DB}
+
+integrations: {}
+
+techdocs:
+  builder: 'local'
+  generator:
+    runIn: 'local'
+  publisher:
+    type: 'local'
+
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+
+catalog:
+  import:
+    entityFilename: catalog-info.yaml
+  rules:
+    - allow: [Component, System, API, Resource, Location, Domain, Group, User]
+  locations:
+    # Domain
+    - type: file
+      target: /catalog/domains/ficohsa-domain.yaml
+
+    # Systems — una por capa API-Led
+    - type: file
+      target: /catalog/systems/experience-system.yaml
+    - type: file
+      target: /catalog/systems/process-system.yaml
+    - type: file
+      target: /catalog/systems/system-api-system.yaml
+
+    # Components — un servicio por capa
+    - type: file
+      target: /catalog/components/mobile-bff-component.yaml
+    - type: file
+      target: /catalog/components/customer-process-component.yaml
+    - type: file
+      target: /catalog/components/core-banking-component.yaml
+
+    # APIs — una por capa
+    - type: file
+      target: /catalog/apis/mobile-experience-api.yaml
+    - type: file
+      target: /catalog/apis/customer-process-api.yaml
+    - type: file
+      target: /catalog/apis/core-banking-system-api.yaml
+
+    # Resources
+    - type: file
+      target: /catalog/resources/postgres-db-resource.yaml

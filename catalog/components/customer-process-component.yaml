@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: customer-process-svc
+  description: Servicio de orquestación de procesos de cliente — combina datos de Core Banking y otros sistemas
+  tags:
+    - api-led
+    - process
+  annotations:
+    api-led-layer: process
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:backend-team
+  system: process-layer
+  providesApis:
+    - customer-process-api
+  consumesApis:
+    - core-banking-system-api

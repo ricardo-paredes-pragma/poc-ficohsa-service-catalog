@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: system-api-layer
+  description: Capa System API — expone directamente datos y funciones de sistemas backend y legados
+  tags:
+    - api-led
+    - system-layer
+  annotations:
+    api-led-layer: system
+spec:
+  owner: group:platform-team
+  domain: ficohsa-banking

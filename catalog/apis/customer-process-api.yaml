@@ -1,0 +1,66 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: customer-process-api
+  description: API Process para orquestación de datos de cliente — agrega información de múltiples sistemas
+  tags:
+    - api-led
+    - process
+  annotations:
+    api-led-layer: process
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:backend-team
+  system: process-layer
+  definition: |
+    openapi: "3.0.0"
+    info:
+      title: Customer Process API
+      version: "1.0.0"
+      description: API de proceso para orquestación de datos de cliente
+    paths:
+      /customers/{id}:
+        get:
+          summary: Obtiene datos completos del cliente incluyendo cuentas y productos
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+              description: Identificador único del cliente
+          responses:
+            '200':
+              description: Datos completos del cliente
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      accounts:
+                        type: array
+                        items:
+                          type: object
+                      products:
+                        type: array
+                        items:
+                          type: object
+            '404':
+              description: Cliente no encontrado
+      /customers/{id}/summary:
+        get:
+          summary: Obtiene un resumen financiero del cliente
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            '200':
+              description: Resumen financiero del cliente

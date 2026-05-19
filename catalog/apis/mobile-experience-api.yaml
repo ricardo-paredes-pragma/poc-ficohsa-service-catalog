@@ -1,0 +1,60 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: mobile-experience-api
+  description: API Experience para la app móvil — expone productos financieros y cuentas del cliente
+  tags:
+    - api-led
+    - experience
+  annotations:
+    api-led-layer: experience
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:mobile-team
+  system: experience-layer
+  definition: |
+    openapi: "3.0.0"
+    info:
+      title: Mobile Experience API
+      version: "1.0.0"
+      description: API de experiencia para la aplicación móvil de Ficohsa
+    paths:
+      /accounts:
+        get:
+          summary: Obtiene las cuentas del cliente autenticado
+          responses:
+            '200':
+              description: Lista de cuentas del cliente
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        type:
+                          type: string
+                        balance:
+                          type: number
+      /products:
+        get:
+          summary: Obtiene los productos financieros disponibles
+          responses:
+            '200':
+              description: Lista de productos financieros
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        category:
+                          type: string

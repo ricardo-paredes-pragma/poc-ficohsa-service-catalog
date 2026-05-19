@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: experience-layer
+  description: Capa Experience API — interfaces orientadas al consumidor final (apps móviles, portales web)
+  tags:
+    - api-led
+    - experience
+  annotations:
+    api-led-layer: experience
+spec:
+  owner: group:platform-team
+  domain: ficohsa-banking

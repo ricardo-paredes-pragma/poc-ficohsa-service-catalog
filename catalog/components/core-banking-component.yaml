@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: core-banking-adapter
+  description: Adaptador del sistema Core Banking legado — expone sus funciones como System API REST
+  tags:
+    - api-led
+    - system-layer
+    - legacy
+  annotations:
+    api-led-layer: system
+    backstage.io/techdocs-ref: dir:.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:core-banking-team
+  system: system-api-layer
+  providesApis:
+    - core-banking-system-api
+  dependsOn:
+    - resource:postgres-ficohsa-db
