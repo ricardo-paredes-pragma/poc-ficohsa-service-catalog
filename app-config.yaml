@@ -34,6 +34,18 @@ techdocs:
   publisher:
     type: 'local'
 
+techInsights:
+  factRetrievers:
+    entityOwnershipFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    entityMetadataFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    techdocsFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+
 auth:
   providers:
     guest:

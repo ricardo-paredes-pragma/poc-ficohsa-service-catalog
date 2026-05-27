@@ -17,10 +17,15 @@ Esta POC implementa un catálogo de software institucional usando **Backstage** 
 | Decisión | Elección | Justificación |
 |---|---|---|
 | Base de datos | PostgreSQL | Persistencia real; SQLite es solo para demos efímeros |
-| Imagen Backstage | `backstage/backstage:latest` (imagen oficial) | Evita compilar desde fuente en la POC |
+| Imagen Backstage | Build local multi-stage (Node 22) | Control total sobre versiones y plugins; imagen oficial no incluye plugins de comunidad |
+| Versión de Node | 22.x (LTS) | Alineado con `engines.node` del `package.json`; el `yarn.lock` se genera con esta versión y `--immutable` falla si hay discrepancia |
+| Gestor de paquetes | Yarn Berry 4.4.1 (versionado en repo) | Reproducibilidad; no requiere instalación global; binario en `.yarn/releases/` |
 | Configuración sensible | Archivo `.env` + `env_file` en Compose | Separa secretos del código fuente |
 | Identificación de capa API-Led | Anotación `api-led-layer` + tag por capa | Permite filtrado y visualización en el catálogo |
 | Formato de API | OpenAPI 3.0 (YAML inline) | Estándar de la industria; soportado nativamente por Backstage |
+| Frontend System | Nuevo sistema declarativo (`createApp({ features })`) | Arquitectura recomendada desde Backstage v1.31; plugins se registran como features |
+| Plugin Tech Insights | `@backstage-community/plugin-tech-insights` | El paquete oficial `@backstage/plugin-tech-insights` usa API legacy incompatible con el nuevo Frontend System; el paquete de comunidad expone `/alpha` |
+| Autenticación local | Guest provider con `dangerouslyAllowOutsideDevelopment: true` | Acceso sin credenciales para POC; requiere declaración explícita en `app-config.yaml` para registrar el endpoint `/api/auth/guest/refresh` |
 
 ---
 
@@ -39,9 +44,11 @@ graph TB
 
     subgraph "Docker Compose Network: backstage-net"
         subgraph "backstage (puerto 7007)"
-            BS_App["Backstage App\n(Node.js)"]
+            BS_App["Backstage App\n(Node.js 22)"]
             BS_Catalog["Software Catalog\n(plugin)"]
             BS_TechDocs["TechDocs\n(plugin)"]
+            BS_ApiDocs["API Docs\n(plugin)"]
+            BS_TechInsights["Tech Insights\n(@backstage-community)"]
         end
 
         subgraph "postgres (puerto 5432)"
@@ -53,7 +60,10 @@ graph TB
     Browser -->|HTTP| BS_App
     BS_App --> BS_Catalog
     BS_App --> BS_TechDocs
+    BS_App --> BS_ApiDocs
+    BS_App --> BS_TechInsights
     BS_Catalog -->|SQL| PG
+    BS_TechInsights -->|SQL| PG
     PG --- PG_Vol
     EnvFile -.->|env_file| BS_App
     EnvFile -.->|env_file| PG
@@ -92,11 +102,12 @@ sequenceDiagram
 
 | Propiedad | Valor |
 |---|---|
-| Imagen | `backstage/backstage:latest` |
+| Imagen | Build local multi-stage (`ficohsa-backstage:local`) |
+| Base | `node:22-bookworm-slim` (3 stages: packages, build, runtime) |
 | Puerto expuesto | `${BACKSTAGE_PORT:-7007}:7007` |
 | Healthcheck | `GET /healthcheck` → HTTP 200 |
 | Dependencia | `postgres` (condition: service_healthy) |
-| Volúmenes | `./app-config.yaml:/app/app-config.yaml:ro`, `./catalog:/catalog:ro` |
+| Volúmenes | `../app-config.yaml:/app/app-config.yaml:ro`, `../catalog:/catalog:ro` |
 | Variables de entorno | Leídas desde `.env` vía `env_file` |
 
 #### Servicio `postgres`
@@ -155,11 +166,95 @@ catalog:
       target: /catalog/resources/postgres-db-resource.yaml
 ```
 
+### Plugins instalados y configuración
+
+#### Registro de plugins en el Frontend (`packages/app/src/App.tsx`)
+
+El frontend usa el nuevo **Frontend System** de Backstage (disponible desde v1.31). Los plugins se registran como `features` en `createApp`:
+
+```typescript
+import { createApp } from '@backstage/frontend-defaults';
+import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import notificationsPlugin from '@backstage/plugin-notifications/alpha';
+import signalsPlugin from '@backstage/plugin-signals/alpha';
+import techDocsPlugin from '@backstage/plugin-techdocs/alpha';
+import techInsightsPlugin from '@backstage-community/plugin-tech-insights/alpha';
+import { navModule } from './modules/nav';
+
+export default createApp({
+  features: [
+    catalogPlugin,
+    apiDocsPlugin,
+    techDocsPlugin,
+    techInsightsPlugin,
+    notificationsPlugin,
+    signalsPlugin,
+    navModule,
+  ],
+});
+```
+
+> **Nota:** `@backstage/plugin-tech-insights` (paquete oficial) usa la API legacy y no expone el entry point `/alpha`. Se usa `@backstage-community/plugin-tech-insights` que sí es compatible con el nuevo Frontend System.
+
+#### Registro de plugins en el Backend (`packages/backend/src/index.ts`)
+
+```typescript
+// techdocs
+backend.add(import('@backstage/plugin-techdocs-backend'));
+
+// tech insights
+backend.add(import('@backstage-community/plugin-tech-insights-backend'));
+backend.add(import('@backstage-community/plugin-tech-insights-backend-module-jsonfc'));
+```
+
+#### Configuración de Tech Insights en `app-config.yaml`
+
+```yaml
+techInsights:
+  factRetrievers:
+    entityOwnershipFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    entityMetadataFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    techdocsFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+```
+
+#### Tabla de plugins activos
+
+| Plugin | Paquete | Tipo | Funcionalidad |
+|---|---|---|---|
+| Software Catalog | `@backstage/plugin-catalog` | Frontend + Backend | Catálogo central de entidades |
+| API Docs | `@backstage/plugin-api-docs` | Frontend | Renderiza OpenAPI/AsyncAPI en entity page |
+| TechDocs | `@backstage/plugin-techdocs` | Frontend + Backend | Documentación Markdown desde repos |
+| Tech Insights | `@backstage-community/plugin-tech-insights` | Frontend + Backend | Scorecards de madurez por entidad |
+| Notifications | `@backstage/plugin-notifications` | Frontend + Backend | Notificaciones en la UI |
+| Signals | `@backstage/plugin-signals` | Frontend + Backend | Transporte de eventos en tiempo real |
+| Search | `@backstage/plugin-search` | Frontend + Backend | Búsqueda full-text del catálogo |
+| Kubernetes | `@backstage/plugin-kubernetes` | Frontend + Backend | Estado de recursos K8s por componente |
+
+---
+
+### Configuración de Autenticación
+
+Para el ambiente local de la POC se usa el **Guest Provider** de Backstage. Requiere declaración explícita en `app-config.yaml` — sin esta configuración el backend no registra el endpoint `/api/auth/guest/refresh` y el login falla con HTTP 404:
+
+```yaml
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+```
+
+> En producción esta configuración debe reemplazarse por un proveedor real (GitHub OAuth, Microsoft Entra ID, Okta, etc.).
+
 ---
 
 ## Data Models
-
-### Modelo de entidades Backstage
 
 Backstage define un sistema de entidades basado en el modelo de Kubernetes (apiVersion + kind + metadata + spec). Las entidades se relacionan entre sí mediante el campo `spec.relations` (generado automáticamente) y declaraciones en `spec`.
 
@@ -437,6 +532,12 @@ poc-ficohsa-service-catalog/
 | Puerto 7007 ocupado en el host | El usuario cambia `BACKSTAGE_PORT` en `.env` | Documentado en README; variable con valor por defecto `7007` |
 | Credenciales incorrectas en `.env` | Backstage falla al conectar a PostgreSQL con error claro en logs | Validación de conexión al inicio; logs visibles con `docker compose logs backstage` |
 | Archivo `app-config.yaml` ausente | Backstage usa configuración por defecto (sin catálogo personalizado) | El volumen es opcional; se documenta como prerrequisito |
+| Discrepancia de versión Node entre host y Dockerfile | `yarn install --immutable` falla con código 1 | El Dockerfile debe usar la misma versión de Node que el host; definida en `engines.node` del `package.json` |
+| Permisos en `/app/node_modules` dentro del contenedor | `EACCES: permission denied, mkdir '/app/node_modules'` | `WORKDIR /app` + `RUN chown node:node /app` deben ejecutarse como root **antes** de `USER node` |
+| `yarn tsc` en Dockerfile sin `tsconfig.json` raíz | Falla con código 1; Backstage no usa `tsconfig.json` raíz convencional | Usar `yarn --cwd packages/backend build` en lugar de `yarn tsc`; el `backstage-cli` maneja TypeScript internamente |
+| Guest provider sin configuración en `app-config.yaml` | `/api/auth/guest/refresh` devuelve HTTP 404; login falla | Agregar `auth.providers.guest.dangerouslyAllowOutsideDevelopment: true` en `app-config.yaml` |
+| Plugin `@backstage/plugin-tech-insights` incompatible con nuevo Frontend System | Error de import al usar `/alpha`; el paquete no expone ese entry point | Usar `@backstage-community/plugin-tech-insights` que sí es compatible |
+| `No implementation available for apiRef{plugin.notifications.service}` | Error en UI al cargar el catálogo | Registrar `notificationsPlugin` y `signalsPlugin` en `App.tsx` como features |
 
 ### Errores de carga de entidades del catálogo
 

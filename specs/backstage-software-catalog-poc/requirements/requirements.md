@@ -10,6 +10,7 @@ El alcance de la POC incluye:
 - Una estructura de carpetas y recursos para la POC
 - Un modelo de datos documentado para las entidades del catálogo
 - Entidades de ejemplo configuradas bajo el modelo API-Led Connectivity
+- Plugins adicionales: API Docs, TechDocs y Tech Insights (scorecards de madurez)
 - Documentación del proceso y hallazgos
 
 ---
@@ -31,8 +32,10 @@ El alcance de la POC incluye:
 - **PostgreSQL**: Sistema de gestión de bases de datos relacional usado como backend de persistencia de Backstage.
 - **Catalog_Info_File**: Archivo YAML (`catalog-info.yaml`) que define una entidad del catálogo de Backstage.
 - **TechDocs**: Plugin de Backstage que genera documentación técnica a partir de archivos Markdown.
-- **POC**: Prueba de Concepto. Ejercicio acotado para validar la viabilidad de una tecnología o enfoque.
-- **Legacy_System**: Sistema de software existente con integración limitada, generalmente expuesto a través de System APIs.
+- **Tech_Insights**: Plugin de Backstage (paquete `@backstage-community/plugin-tech-insights`) que permite definir scorecards de madurez con checks automáticos sobre las entidades del catálogo (ownership, documentación, SLOs, etc.).
+- **API_Docs**: Plugin de Backstage (`@backstage/plugin-api-docs`) que renderiza definiciones OpenAPI, AsyncAPI y GraphQL directamente en la entity page de cada API, con Swagger UI integrado.
+- **Frontend_System**: Nueva arquitectura de frontend de Backstage (disponible desde v1.31) basada en `createApp({ features: [...] })` con inyección de dependencias declarativa. Reemplaza el sistema legacy basado en `createApp` con `components`.
+- **Guest_Provider**: Módulo de autenticación de Backstage (`@backstage/plugin-auth-backend-module-guest-provider`) que permite acceso anónimo sin credenciales. Requiere la clave `auth.providers.guest` en `app-config.yaml` para registrar el endpoint `/api/auth/guest/refresh`.
 
 ---
 
@@ -111,3 +114,19 @@ El alcance de la POC incluye:
 4. THE POC SHALL incluir una sección de recomendaciones con una conclusión binaria (adoptar / no adoptar) sobre si Backstage es adecuado para las necesidades de Ficohsa, con justificación trazable a los hallazgos documentados en la sección de evaluación.
 5. WHEN se identifique una limitación técnica de Backstage durante la POC, THE POC SHALL documentarla en la sección de limitaciones con su workaround conocido o una declaración explícita de que no existe workaround disponible.
 6. THE POC SHALL documentar los pasos necesarios para migrar de la configuración local de la POC a un ambiente de producción, cubriendo como mínimo: autenticación de usuarios, gestión de secretos, dimensionamiento de infraestructura y estrategia de backup/recovery.
+
+---
+
+### Requirement 6: Plugins de Extensión del Catálogo
+
+**User Story:** Como ingeniero de plataforma, quiero que el catálogo incluya los plugins API Docs, TechDocs y Tech Insights activados, para validar las capacidades de visualización de APIs, documentación técnica y scorecards de madurez de Backstage.
+
+#### Acceptance Criteria
+
+1. THE Software_Catalog SHALL incluir el plugin `@backstage/plugin-api-docs` registrado en el frontend, de modo que cada entidad de tipo API muestre una pestaña "Definition" con el renderizador correspondiente (Swagger UI para OpenAPI, AsyncAPI viewer para AsyncAPI).
+2. THE Software_Catalog SHALL incluir el plugin `@backstage/plugin-techdocs` registrado en el frontend y el módulo `@backstage/plugin-techdocs-backend` registrado en el backend, de modo que cada entidad con la anotación `backstage.io/techdocs-ref` muestre una pestaña "Docs" con su documentación Markdown renderizada.
+3. THE Software_Catalog SHALL incluir el plugin `@backstage-community/plugin-tech-insights` registrado en el frontend y los módulos `@backstage-community/plugin-tech-insights-backend` y `@backstage-community/plugin-tech-insights-backend-module-jsonfc` registrados en el backend.
+4. WHEN el plugin Tech Insights está activo, THE Software_Catalog SHALL ejecutar los fact retrievers configurados (`entityOwnershipFactRetriever`, `entityMetadataFactRetriever`, `techdocsFactRetriever`) con una cadencia máxima de 15 minutos y mostrar los resultados en la entity page de cada componente.
+5. THE app-config.yaml SHALL incluir la sección `techInsights.factRetrievers` con al menos los tres fact retrievers del criterio anterior, cada uno con `cadence` y `lifecycle.timeToLive` definidos.
+6. WHEN el plugin `@backstage/plugin-tech-insights` (versión legacy) no es compatible con el nuevo Frontend System de Backstage, THE POC SHALL usar el paquete de comunidad `@backstage-community/plugin-tech-insights` que sí expone el entry point `/alpha` requerido por `createApp({ features: [...] })`.
+7. THE app-config.yaml SHALL incluir la sección `auth.providers.guest` con la clave `dangerouslyAllowOutsideDevelopment: true` para que el endpoint `/api/auth/guest/refresh` sea registrado por el backend y el login como Guest User funcione sin errores.
